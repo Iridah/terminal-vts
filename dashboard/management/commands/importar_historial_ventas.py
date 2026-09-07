@@ -48,6 +48,7 @@ class Command(BaseCommand):
                     precio_orig  = float(fila.get('Precio sin descuento', 0) or 0)
                     cantidad     = int(float(fila.get('Cantidad', 1) or 1))
                     fecha_str    = fila.get('Fecha', '').strip()
+                    sku          = fila.get('SKU', '').strip() or None
  
                     if not descripcion or not id_tx:
                         stats['ignorados'] += 1
@@ -79,6 +80,7 @@ class Command(BaseCommand):
                                 'precio_bruto': precio_bruto,
                                 'descuento':    descuento,
                                 'es_ap_hogar':  es_ap_hogar,
+                                'sku':          sku,
                             }
                         )
                         if created:
