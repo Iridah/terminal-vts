@@ -1,45 +1,32 @@
 <div class="contenedor-liquidacion">
-    
+
     <section class="header-vts">
         <h2>{{ colaborador.nombre_completo }}</h2>
         <p>RUT: {{ colaborador.rut }} | Cargo: {{ colaborador.cargo }}</p>
         <span class="badge-contrato">{{ colaborador.tipo_contrato }}</span>
+        <p class="small text-muted mb-0">Emitida el {{ fecha_emision|date:"d-m-Y" }} · UF del día ${{ uf_dia }}</p>
     </section>
 
     <div class="partida-doble">
         <div class="columna haberes">
-            <h3><i class="fas fa-plus-circle"></i> Haberes Imponibles</h3>
-            <div class="item">
-                <span>Sueldo Base</span>
-                <strong>$ {{ colaborador.sueldo_base }}</strong>
-            </div>
-            <div class="total-caja-verde">
-                <span>TOTAL HABERES</span>
-                <strong id="total-haberes">$ 0</strong>
-            </div>
+            <h3><i class="fas fa-plus-circle"></i> Haberes</h3>
+            <div class="item"><span>Sueldo base (imponible)</span><strong>${{ res.ti|floatformat:0 }}</strong></div>
+            <div class="item"><span>Movilización (no imponible)</span><strong>${{ colaborador.asignacion_movilizacion|floatformat:0 }}</strong></div>
+            <div class="item"><span>Colación (no imponible)</span><strong>${{ colaborador.asignacion_colacion|floatformat:0 }}</strong></div>
         </div>
 
         <div class="columna descuentos">
-            <h3><i class="fas fa-minus-circle"></i> Descuentos Legales</h3>
-            
-            <div class="item tooltip">
-                <span>AFP {{ colaborador.afp }}</span>
-                <strong>$ 0</strong>
-                <span class="tooltiptext">Calculado: 10% + comisión %</span>
-            </div>
-
-            <div class="item tooltip">
+            <h3><i class="fas fa-minus-circle"></i> Descuentos legales</h3>
+            <div class="item"><span>AFP {{ colaborador.afp }}</span><strong>${{ res.total_afp|floatformat:0 }}</strong></div>
+            <div class="item">
                 <span>Salud ({{ colaborador.sistema_salud }})</span>
-                <strong>$ 0</strong>
-                {% if colaborador.sistema_salud == 'ISAPRE' %}
-                    <span class="tooltiptext">Plan: {{ colaborador.plan_isapre_uf }} UF</span>
-                {% endif %}
+                <strong>${{ res.total_salud|floatformat:0 }}</strong>
             </div>
-
-            <div class="total-caja-roja">
-                <span>TOTAL DESCUENTOS</span>
-                <strong id="total-descuentos">$ 0</strong>
-            </div>
+            {% if colaborador.sistema_salud == 'ISAPRE' %}
+            <div class="item small"><span>Plan {{ colaborador.plan_isapre_uf }} UF (adicional ${{ res.adicional_salud|floatformat:0 }})</span></div>
+            {% endif %}
+            <div class="item"><span>Seguro de cesantía</span><strong>${{ res.total_afc|floatformat:0 }}</strong></div>
+            <div class="total-caja-roja"><span>TOTAL DESCUENTOS</span><strong>${{ res.total_descuentos|floatformat:0 }}</strong></div>
         </div>
     </div>
 
@@ -48,8 +35,9 @@
             <span>ALCANCE LÍQUIDO</span>
             <div class="monto-final">
                 <i class="fas fa-money-bill-wave"></i>
-                <span id="liquido-final">$ 0</span>
+                <span id="liquido-final">${{ res.liquido|floatformat:0 }}</span>
             </div>
         </div>
+        <p class="small text-muted">Cálculo provisorio: la tasa de AFP, el tope imponible y el impuesto único se completan en el paso de parámetros 2026.</p>
     </section>
 </div>

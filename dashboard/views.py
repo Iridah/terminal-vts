@@ -35,6 +35,7 @@ from dashboard.views_personal import (
     vista_sabana_digital,
     actualizar_indicadores_view,
     generar_liquidacion_view,
+    panel_mortaja,
 )
 from .views_inventario import api_config_costos
 from dashboard.views_ventas import ventas_importar, ventas_reporte, ventas_mapeo

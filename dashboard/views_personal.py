@@ -5,7 +5,9 @@ from django.http import JsonResponse, HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from .models import Colaborador
+from .models import Colaborador, ProvisionDespido
+from .provision import calcular_provision, resumen_empresa
+from decimal import Decimal, InvalidOperation
 from .sargerite import sargerite_shield
 from .akama import AkamaStrategy
 from .eremita_engine import EremitaEngine
@@ -74,21 +76,58 @@ def buscar_colaborador(request):
 @login_required
 @sargerite_shield(permiso_requerido='puede_ver_dikbig')
 def vista_mortaja(request, rut):
-    colaborador = get_object_or_404(Colaborador, rut=rut)
-    res = EremitaEngine.calcular_mortaja_provisoria(colaborador)
-    hoy = date.today()
-    inicio = colaborador.fecha_inicio
-    total_meses = (hoy.year - inicio.year) * 12 + hoy.month - inicio.month
+    colaborador = get_object_or_404(Colaborador, rut=AkamaStrategy.normalizar_rut(rut))
+    if not colaborador.fecha_inicio:
+        return HttpResponse('<div class="alert alert-warning">⚠️ Falta la fecha de inicio del colaborador.</div>')
+    cfg = ProvisionDespido.actual()
+    ind = OraculoSargerite.obtener_indicadores()
+    p = calcular_provision(colaborador, ind['uf'], cfg)
     context = {
         'colaborador': colaborador,
-        'anios': total_meses // 12,
-        'meses': total_meses % 12,
-        'sueldo_base': colaborador.sueldo_base,
-        'provision_anios': res['reserva_total'] - res['detalle']['vacaciones_proporcionales'],
-        'vacaciones_monto': res['detalle']['vacaciones_proporcionales'],
-        'total_reserva': res['reserva_total'],
+        'anios': p['meses'] // 12,
+        'meses': p['meses'] % 12,
+        'sueldo_base': p['base'],
+        'provision_anios': p['indemnizacion'] + p['aviso'],
+        'vacaciones_monto': p['vacaciones'],
+        'total_reserva': p['total'],
     }
     return render(request, 'dashboard/mortaja_modal.html', context)
+
+
+@login_required
+@sargerite_shield(permiso_requerido='puede_ver_dikbig')
+def panel_mortaja(request):
+    """Pestaña de previsión de despido: pasivo por trabajador y cobertura del depósito."""
+    cfg = ProvisionDespido.actual()
+    if request.method == 'POST':
+        try:
+            dep = request.POST.get('deposito', '').strip()
+            if dep != '':
+                cfg.deposito_monto = AkamaStrategy.limpiar_monto(dep)
+                cfg.deposito_fecha = date.today()
+            uf = request.POST.get('uf_manual', '').strip()
+            if uf != '':
+                cfg.uf_manual = Decimal(uf.replace('.', '').replace(',', '.'))
+                cfg.uf_manual_fecha = date.today()
+            cfg.save()
+            messages.success(request, 'Previsión actualizada.')
+        except (InvalidOperation, ValueError):
+            messages.error(request, 'Valor inválido: revisa el depósito o la UF.')
+        return redirect('panel_mortaja')
+
+    ind = OraculoSargerite.obtener_indicadores()
+    filas = []
+    for c in Colaborador.objects.all().order_by('apellido_paterno'):
+        if not c.fecha_inicio:
+            continue
+        p = calcular_provision(c, ind['uf'], cfg)
+        p['colaborador'] = c
+        filas.append(p)
+    return render(request, 'dashboard/panel_mortaja.html', {
+        'filas': filas, 'cfg': cfg, 'uf': ind['uf'], 'uf_fuente': ind.get('uf_fuente'),
+        'resumen': resumen_empresa(filas, cfg),
+    })
+
 
 @login_required
 def vista_sabana_digital(request):
@@ -128,5 +167,4 @@ def generar_liquidacion_view(request, rut):
         'uf_dia': valor_uf,
         'fecha_emision': date.today(),
     }
-    from django.shortcuts import render as django_render
-    return django_render(request, 'dashboard/liquidacion.html', context)
+    return render(request, 'dashboard/liquidacion_detalle.html', context)

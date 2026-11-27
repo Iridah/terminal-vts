@@ -9,6 +9,10 @@
         </button>
     </div>
 
+    <div class="mb-3">
+        <a href="{% url 'panel_mortaja' %}" class="btn btn-outline-danger btn-sm"><i class="fas fa-skull me-1"></i> Previsión de despido (mortaja)</a>
+    </div>
+
     <div class="card bg-dark border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -39,6 +43,9 @@
                             <td class="text-danger opacity-50">$---</td>
                             <td class="fw-bold text-success border-start border-secondary">${{ fila.sueldo_base|floatformat:0 }}*</td>
                             <td class="text-center pe-4">
+                                <a class="btn btn-sm btn-outline-info" href="{% url 'generar_liquidacion' fila.rut %}" title="Liquidación">
+                                    <i class="fas fa-file-invoice-dollar"></i>
+                                </a>
                                 <button class="btn btn-sm btn-outline-danger" 
                                         hx-get="{% url 'ver_mortaja' fila.rut %}" 
                                         hx-target="body" hx-swap="beforeend">

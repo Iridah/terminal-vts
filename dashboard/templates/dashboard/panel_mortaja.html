@@ -1,0 +1,90 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 text-white mb-0"><i class="fas fa-skull me-2 text-danger"></i>Previsión de despido</h1>
+        <a href="{% url 'sabana_digital' %}" class="btn btn-sm btn-outline-light">← Sábana</a>
+    </div>
+
+    {% if messages %}{% for m in messages %}
+    <div class="alert alert-{{ m.tags|default:'info' }} py-2">{{ m }}</div>
+    {% endfor %}{% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="p-3 rounded bg-dark text-white h-100">
+            <div class="small text-uppercase text-white-50">Pasivo si se despide a todos hoy</div>
+            <div class="h3 mb-0">${{ resumen.pasivo|floatformat:0 }}</div>
+        </div></div>
+        <div class="col-md-3"><div class="p-3 rounded bg-dark text-white h-100">
+            <div class="small text-uppercase text-white-50">Depósito requerido ({{ resumen.meta }} %)</div>
+            <div class="h3 mb-0">${{ resumen.requerido|floatformat:0 }}</div>
+        </div></div>
+        <div class="col-md-3"><div class="p-3 rounded bg-dark text-white h-100">
+            <div class="small text-uppercase text-white-50">Depósito actual</div>
+            <div class="h3 mb-0">${{ resumen.deposito|floatformat:0 }}</div>
+            <div class="small text-white-50">{% if cfg.deposito_fecha %}al {{ cfg.deposito_fecha|date:"d-m-Y" }}{% else %}sin registrar{% endif %}</div>
+        </div></div>
+        <div class="col-md-3"><div class="p-3 rounded h-100 text-white
+            {% if resumen.estado == 'ok' %}bg-success{% elif resumen.estado == 'justo' %}bg-warning text-dark{% elif resumen.estado == 'bajo' %}bg-danger{% else %}bg-secondary{% endif %}">
+            <div class="small text-uppercase">Cobertura del pasivo</div>
+            <div class="h3 mb-0">{% if resumen.cobertura is not None %}{{ resumen.cobertura }} %{% else %}—{% endif %}</div>
+            <div class="small">
+                {% if resumen.estado == 'ok' %}Cumple la meta{% elif resumen.estado == 'justo' %}Cubre el pasivo, bajo la meta{% elif resumen.estado == 'bajo' %}Faltan ${{ resumen.diferencia|floatformat:0 }}{% else %}Sin pasivo{% endif %}
+            </div>
+        </div></div>
+    </div>
+
+    <div class="card bg-dark border-0 shadow-lg mb-4" style="border-radius:12px; overflow:hidden;">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead class="bg-black text-uppercase small">
+                    <tr>
+                        <th class="ps-4">Colaborador</th><th>Antigüedad</th><th class="text-end">Base mensual</th>
+                        <th class="text-end">Años indemnizables</th><th class="text-end">Indemnización</th>
+                        <th class="text-end">Mes de aviso</th><th class="text-end">Vacaciones</th>
+                        <th class="text-end pe-4">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for f in filas %}
+                    <tr>
+                        <td class="ps-4"><div class="fw-bold">{{ f.colaborador.nombres }} {{ f.colaborador.apellido_paterno }}</div>
+                            <small class="text-white-50">{{ f.colaborador.cargo }}</small></td>
+                        <td>{{ f.anios_servicio }} a, {{ f.meses|add:0 }} m</td>
+                        <td class="text-end">${{ f.base_topada|floatformat:0 }}{% if f.tope_aplicado %} <span class="badge bg-warning text-dark">tope 90 UF</span>{% endif %}</td>
+                        <td class="text-end">{{ f.anios_indemnizables }}</td>
+                        <td class="text-end">${{ f.indemnizacion|floatformat:0 }}</td>
+                        <td class="text-end">${{ f.aviso|floatformat:0 }}</td>
+                        <td class="text-end">${{ f.vacaciones|floatformat:0 }} <small class="text-white-50">({{ f.dias_vacaciones }} d)</small></td>
+                        <td class="text-end pe-4 fw-bold">${{ f.total|floatformat:0 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="text-center text-white-50 py-4">No hay colaboradores con fecha de inicio. Agrégalos desde la ficha de personal.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <form method="post" class="row g-3 align-items-end p-3 rounded bg-dark text-white">
+        {% csrf_token %}
+        <div class="col-md-4">
+            <label class="form-label small text-uppercase" for="deposito">Depósito de seguridad ($)</label>
+            <input id="deposito" name="deposito" class="form-control" inputmode="numeric" placeholder="{{ cfg.deposito_monto|floatformat:0 }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-uppercase" for="uf_manual">UF de respaldo ($)</label>
+            <input id="uf_manual" name="uf_manual" class="form-control" inputmode="decimal" placeholder="{{ uf }}">
+            <div class="form-text text-white-50">En uso: ${{ uf }} · fuente: {{ uf_fuente }}</div>
+        </div>
+        <div class="col-md-4"><button class="btn btn-danger w-100" type="submit">Guardar</button></div>
+    </form>
+
+    <p class="small text-white-50 mt-3">
+        Proyección provisoria para planificar el fondo, no un finiquito. Base = sueldo base + movilización + colación.
+        Indemnización: un mes por año y fracción mayor a 6 meses (tope 11 años), con tope mensual de 90 UF.
+        Vacaciones: 1,25 días hábiles por mes menos los tomados. Validar los criterios con un abogado laboral.
+    </p>
+</div>
+{% endblock %}

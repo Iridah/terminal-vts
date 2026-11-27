@@ -17,8 +17,17 @@ class OraculoSargerite:
             'utm': Decimal("67000.00"), # Valor del mes
             'sueldo_minimo': OraculoSargerite.SUELDO_MINIMO,
             'jornada': OraculoSargerite.JORNADA_LABORAL,
-            'fecha_consulta': datetime.now().strftime("%d-%m-%Y")
+            'fecha_consulta': datetime.now().strftime("%d-%m-%Y"),
+            'uf_fuente': 'respaldo',
         }
+        try:
+            from .models import ProvisionDespido
+            cfg = ProvisionDespido.actual()
+            if cfg.uf_manual:
+                indicadores['uf'] = Decimal(str(cfg.uf_manual))
+                indicadores['uf_fuente'] = f"manual ({cfg.uf_manual_fecha})"
+        except Exception:
+            pass
         
         try:
             # Mindicador entrega por defecto la UF de hoy y la UTM del mes actual
@@ -26,6 +35,7 @@ class OraculoSargerite:
             if response.status_code == 200:
                 data = response.json()
                 indicadores['uf'] = Decimal(str(data['uf']['valor']))
+                indicadores['uf_fuente'] = 'mindicador.cl'
                 indicadores['utm'] = Decimal(str(data['utm']['valor']))
         except Exception as e:
             print(f"🚨 ÉCHEC DE L'ORACLE: {e}")

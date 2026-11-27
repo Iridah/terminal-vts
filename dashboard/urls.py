@@ -61,7 +61,9 @@ urlpatterns = [
     path('sabana-digital/', views.vista_sabana_digital, name='sabana_digital'), 
     
     # Y esta es la del modal que ya tenías:
+    path('personal/mortaja/', views.panel_mortaja, name='panel_mortaja'),
     path('mortaja/<str:rut>/', views.vista_mortaja, name='ver_mortaja'),
+    path('personal/liquidacion/<str:rut>/', views.generar_liquidacion_view, name='generar_liquidacion'),
     path('actualizar-indicadores/', views.actualizar_indicadores_view, name='actualizar_indicadores'),
     
     # =================================================================

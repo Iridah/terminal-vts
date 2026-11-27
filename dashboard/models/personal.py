@@ -36,6 +36,10 @@ class Colaborador(models.Model):
     sistema_salud  = models.CharField(max_length=10, choices=SISTEMA_SALUD_CHOICES, default='FONASA')
     plan_isapre_uf = models.DecimalField(max_digits=6, decimal_places=4, default=0.0000)
  
+    dias_vacaciones_tomados = models.DecimalField(
+        max_digits=6, decimal_places=2, default=0,
+        verbose_name="Días hábiles de vacaciones ya tomados")
+
     direccion = models.CharField(max_length=255, blank=True, null=True)
     comuna    = models.CharField(max_length=100, blank=True, null=True)
     telefono  = models.CharField(max_length=20,  blank=True, null=True)
@@ -52,6 +56,33 @@ class Colaborador(models.Model):
         return f"{self.nombres} {self.apellido_paterno} {self.apellido_materno}"
  
  
+class ProvisionDespido(models.Model):
+    """Parámetros y depósito de la previsión de despido (la 'mortaja'). Una sola fila."""
+    ratio_cobertura = models.DecimalField(max_digits=4, decimal_places=2, default=1.10,
+                                          verbose_name="Ratio de cobertura (1,10 = 110 %)")
+    tope_indemnizacion_uf = models.DecimalField(max_digits=6, decimal_places=2, default=90,
+                                                verbose_name="Tope mensual base (UF)")
+    tope_anios = models.PositiveSmallIntegerField(default=11, verbose_name="Tope de años")
+    deposito_monto = models.DecimalField(max_digits=14, decimal_places=0, default=0,
+                                         verbose_name="Depósito de seguridad ($)")
+    deposito_fecha = models.DateField(null=True, blank=True, verbose_name="Fecha del valor del depósito")
+    uf_manual = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                    verbose_name="UF de respaldo ($)")
+    uf_manual_fecha = models.DateField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Previsión de despido"
+        verbose_name_plural = "Previsión de despido"
+
+    @classmethod
+    def actual(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return f"Depósito ${self.deposito_monto} · ratio {self.ratio_cobertura}"
+
+
 # ================================================================
 # ARCHIVO 4: dashboard/models/__init__.py
 # ================================================================
@@ -63,11 +94,11 @@ class Colaborador(models.Model):
 from .inventario import AuditoriaVTS, VarianteVTS, HistorialStock
 from .logs       import RegistroLogs, LogRetirosDeducibles
 from .config     import ConfigVTS, PerfilVTS
-from .personal   import Colaborador
+from .personal   import Colaborador, ProvisionDespido
  
 __all__ = [
     'AuditoriaVTS', 'VarianteVTS', 'HistorialStock',
     'RegistroLogs', 'LogRetirosDeducibles',
     'ConfigVTS', 'PerfilVTS',
-    'Colaborador',
+    'Colaborador', 'ProvisionDespido',
 ]
